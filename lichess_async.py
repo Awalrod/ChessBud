@@ -11,15 +11,15 @@ class LiChess:
 	def __init__(self, secret: str, user: str):
 		self.secret = secret
 		self.user = user
+		self.sem = asyncio.Semaphore(1) #master semaphore, lichess only allows one request at a time
 		
 	async def gatherBigFour(self) -> dict:
 		games = {}
 		async with asyncio.TaskGroup() as tg:
-			sem = asyncio.Semaphore(1)
-			games["BlitzWhite"] = tg.create_task(self.grabLastWeeks("blitz","white",sem=sem))
-			games["BlitzBlack"] = tg.create_task(self.grabLastWeeks("blitz","black",sem=sem))
-			games["BulletWhite"] = tg.create_task(self.grabLastWeeks("bullet","white",sem=sem))
-			games["BulletBlack"] = tg.create_task(self.grabLastWeeks("bullet","black",sem=sem))
+			games["BlitzWhite"] = tg.create_task(self._grabLastWeeks("blitz","white"))
+			games["BlitzBlack"] = tg.create_task(self._grabLastWeeks("blitz","black"))
+			games["BulletWhite"] = tg.create_task(self._grabLastWeeks("bullet","white"))
+			games["BulletBlack"] = tg.create_task(self._grabLastWeeks("bullet","black"))
 		
 		games["BlitzWhite"] = games["BlitzWhite"].result()
 		games["BlitzBlack"] = games["BlitzBlack"].result()
@@ -27,15 +27,17 @@ class LiChess:
 		games["BulletBlack"] = games["BulletBlack"].result()
 		return games
 		
-	async def grabLastWeeks(self, gameType: str, color: str,sem: asyncio.Semaphore = None):
+	async def _grabLastWeeks(self, gameType: str, color: str,sem: asyncio.Semaphore = None):
 		if sem is not None:
 			await sem.acquire()
+		else:
+			await self.sem.acquire()
 		request = f"https://lichess.org/api/games/user/{self.user}"
 		
 		params = {
 			"perfType": gameType,
 			"color": color,
-			"since": last_week()*1000,
+			"since": last_week()*1000, #Lichess api uses milliseconds
 		}
 		
 		headers = {
@@ -47,10 +49,68 @@ class LiChess:
 			response = await client.get(request, params=params, headers=headers)
 			if sem is not None:
 				sem.release()
+			else:
+				self.sem.release()
 			print(f"Lichess GET: {response.status_code}")
 			return response.text
 			
 			
+	async def _log_request(self, request: httpx.Request):
+		print(f"Sending {request.method} to: {request.url}")
+			
+	async def newStudy(self,name: str, pgn: str, orientation: str = None):
+		request = "https://lichess.org/api/study"
+		
+		data = {
+			"name" : name,
+			"visibility" : "private",
+			"computer" : "everyone",
+			"explorer" : "everyone",
+			"cloneable" : "everyone", 
+			"shareable" : "everyone",
+			"chat" : "everyone"
+		}
+		
+		headers = {
+			"Content-Type": "application/x-www-form-urlencoded",
+			"Authorization": f"Bearer {self.secret}",
+		}
+		
+		study_id = None
+		async with httpx.AsyncClient(event_hooks={"request": [self._log_request]}) as client:
+			await self.sem.acquire()
+			
+			response = await client.post(request, data=data, headers=headers)
+			self.sem.release()
+			print(response.status_code)
+			print(response.text)
+			study_id = response.json()["id"]
+			print(f"New study created id: {study_id}")
+		
+		if study_id is None:
+			print("Fatal study not created")
+			
+			return
+			
+		request = f"https://lichess.org/api/study/{study_id}/import-pgn"
+		data = {
+			"pgn" : pgn,
+			
+		}
+		if orientation is not None:
+			data["orientation"] = orientation
+		headers = {
+			"Content-Type": "application/x-www-form-urlencoded",
+			"Authorization": f"Bearer {self.secret}",
+		}
+		
+		async with httpx.AsyncClient(event_hooks={"request": [self._log_request]}) as client:
+			await self.sem.acquire()
+			response = await client.post(request, data=data, headers=headers)
+			self.sem.release()
+			
+		
+					
 			
 		
 			

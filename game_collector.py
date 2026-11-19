@@ -10,7 +10,6 @@ def verify_secret(secret: str):
 	}
 	
 	response = httpx.get(request, headers=headers)
-	print(response.status_code)
 	print(response.text)
 
 	
@@ -29,6 +28,9 @@ def main():
 	for k in games:
 		with open(f"output/{k}.pgn", "w") as pgn:
 			pgn.write(games[k])
+	
+	asyncio.run(lichess.newStudy("White Week",games["BlitzWhite"], orientation = "white"))
+	asyncio.run(lichess.newStudy("Black Week",games["BlitzBlack"], orientation = "black"))
 	
 	
 	
