@@ -1,5 +1,5 @@
 import asyncio
-import lichess_async
+from chessasync.lichess_async import LiChess 
 import sys
 import httpx
 
@@ -20,9 +20,9 @@ def main():
 	secret = ""
 	with open("secret.txt") as s:
 		secret = s.read().strip()
-		verify_secret(secret)
+# 		verify_secret(secret)
 		
-	lichess = lichess_async.LiChess(secret,user)
+	lichess = LiChess(secret,user)
 	games = asyncio.run(lichess.gatherBigFour())
 # 	games["BlitzWhite"] 
 # 	games["BlitzBlack"] 
