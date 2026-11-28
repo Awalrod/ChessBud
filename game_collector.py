@@ -24,11 +24,13 @@ def main():
 		
 	lichess = lichess_async.LiChess(secret,user)
 	games = asyncio.run(lichess.gatherBigFour())
-	
+# 	games["BlitzWhite"] 
+# 	games["BlitzBlack"] 
+# 	games["BulletWhite"]
+# 	games["BulletBlack"]
 	for k in games:
 		with open(f"output/{k}.pgn", "w") as pgn:
 			pgn.write(games[k])
-	
 	asyncio.run(lichess.newStudy("White Week",games["BlitzWhite"], orientation = "white"))
 	asyncio.run(lichess.newStudy("Black Week",games["BlitzBlack"], orientation = "black"))
 	
