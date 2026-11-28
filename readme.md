@@ -16,5 +16,11 @@
 From the project root:  
 `python3 -m drivers.<driver_name>`  
 
-ex: `python3 -m drivers.stockdriver`
 
+
+
+### stockdriver  
+`python3 -m drivers.stockdriver <stockfish.exe> <input.pgn>`  
+If you have `$STOCKFISH` exported as your stockfish executable location (I do):  
+ex: `python3 -m drivers.stockdriver $STOCKFISH sample_inputs/wch26.pgn`  
+stdout will be the same pgn with eval annotations  

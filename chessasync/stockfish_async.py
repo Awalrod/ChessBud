@@ -66,8 +66,8 @@ class Stockfish:
 		
 		annotated_pgn = buffer.getvalue()
 		elapsed = time.perf_counter() - start
-		print(f"Moves evaluated: {self.counter}")
-		print(f"Elapsed Time: {elapsed}")
+# 		print(f"Moves evaluated: {self.counter}")
+# 		print(f"Elapsed Time: {elapsed}")
 		self.seconds_per_move = elapsed/self.counter
 		buffer.close()
 		return annotated_pgn
