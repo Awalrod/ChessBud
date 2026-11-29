@@ -13,11 +13,12 @@ class Stockfish:
 
 	def __init__(self, exe_path: str, max_cores: int = 10, depth: int = 15):
 		self.exe_path = exe_path
-		self.sem = asyncio.Semaphore(max_cores)
+		self.max_cores = max_cores
 		self.counter = 0
 		self.seconds_per_move = None
 		self.depth = depth
 
+	
 	def _yield_game(self, pgn: str):
 		pgn_text = StringIO(pgn)
 		
@@ -27,25 +28,23 @@ class Stockfish:
 				break
 			else:
 				yield game	
-	
-	
-	async def _evaluate_move(self, node: chess.pgn.GameNode):
-		await self.sem.acquire()
-
+				
+	async def _move_consumer(self, name: str):
 		transport, engine = await chess.engine.popen_uci(self.exe_path)
 		try:
-			info = await engine.analyse(node.board(), chess.engine.Limit(depth=self.depth))
-			self.counter += 1
-			node.set_eval(info["score"])
+			while True:
+				node = await self.move_queue.get()
+				info = await engine.analyse(node.board(), chess.engine.Limit(depth=self.depth))
+				self.counter += 1
+				node.set_eval(info["score"])	
+				self.move_queue.task_done()
 		finally:
 			await engine.quit()
-			self.sem.release()
-		
+	
 	async def _annotate_full_game(self, game: chess.pgn.Game, game_index: int):
-		
-		await asyncio.gather(
-			*[self._evaluate_move(node) for node in game.mainline()]
-		)
+		for node in game.mainline():
+			await self.move_queue.put(node)
+		await self.move_queue.join()
 		
 		last_eval = None
 		for node in game.mainline():
@@ -81,28 +80,35 @@ class Stockfish:
 		
 			
 	async def analyze_full_pgn(self, pgn: str):
+		start = time.perf_counter()
+		self.move_queue = asyncio.Queue() #we can't instantiate this synchronously in constructor
 		games = []
 		for game in self._yield_game(pgn):
 			games.append(game)
-		
-		start = time.perf_counter()
+
+		consumers = [
+			asyncio.create_task(self._move_consumer(f"Stockfish-{i}"))
+			for i in range(self.max_cores)
+		]
+
 		results = await asyncio.gather (
 			*[self._annotate_full_game(game, game_index) for game_index, game in enumerate(games)]
 		)
-		
 		results.sort(key=lambda x: x[1])
 		
 		buffer = StringIO()
-		
 		for game in results:
 			print(game[0], file=buffer, end="\n\n\n")
-		
 		annotated_pgn = buffer.getvalue()
-		elapsed = time.perf_counter() - start
-
 		buffer.close()
 		
+		for c in consumers:
+			c.cancel()
+		await asyncio.gather(*consumers, return_exceptions=True) #tricky producer-consumer pattern. Wait for cancelations to occur
+		
+		elapsed = time.perf_counter() - start
 		self.seconds_per_move = elapsed/self.counter
+		
 		return annotated_pgn
 		
 # 	def estimate_pgn_process_time(self, )
