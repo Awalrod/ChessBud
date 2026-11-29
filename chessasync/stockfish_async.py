@@ -5,6 +5,9 @@ from io import StringIO
 import time
 
 
+MISTAKE = 100
+BLUNDER = 300
+
 
 class Stockfish:
 
@@ -44,6 +47,33 @@ class Stockfish:
 		await asyncio.gather(
 			*[self._evaluate_move(node) for node in game.mainline()]
 		)
+		
+		last_eval = None
+		for node in game.mainline():
+			pov_score = node.eval()
+			
+			if pov_score is not None:
+				# Get score from White's perspective (standard chess convention)
+				white_score = pov_score.white().score(mate_score=10000)
+				
+				if last_eval is not None:
+					delta = white_score - last_eval
+					moved_color = not node.turn()
+					if moved_color == chess.WHITE:
+						#negative changes are bad
+						if delta < -1 * BLUNDER:
+							node.nags.add(chess.pgn.NAG_BLUNDER)
+						elif delta < -1 * MISTAKE:
+							node.nags.add(chess.pgn.NAG_MISTAKE)
+					else:
+						#positive changes are bad
+						if delta > BLUNDER:
+							node.nags.add(chess.pgn.NAG_BLUNDER)
+						elif delta > MISTAKE:
+							node.nags.add(chess.pgn.NAG_MISTAKE)
+				
+				last_eval = white_score
+							
 		return [game, game_index]
 		
 			
@@ -72,6 +102,7 @@ class Stockfish:
 		buffer.close()
 		return annotated_pgn
 		
+# 	def estimate_pgn_process_time(self, )
 		
 		
 		
