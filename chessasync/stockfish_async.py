@@ -3,11 +3,11 @@ import chess
 import chess.pgn
 from io import StringIO
 import time
-
+import math
 
 MISTAKE = 100
 BLUNDER = 300
-
+ASS_THRESH = 300
 
 class Stockfish:
 
@@ -58,6 +58,10 @@ class Stockfish:
 				
 				if last_eval is not None:
 					delta = white_score - last_eval
+					
+					if abs(last_eval) > ASS_THRESH: #the you ass zone
+						delta = delta / math.log10(abs(last_eval) - ASS_THRESH + 10)  # weak lil scaling funcion
+					
 					moved_color = not node.turn()
 					if moved_color == chess.WHITE:
 						#negative changes are bad
