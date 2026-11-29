@@ -11,11 +11,12 @@ ASS_THRESH = 300
 
 class Stockfish:
 
-	def __init__(self, exe_path: str, max_cores: int = 10):
+	def __init__(self, exe_path: str, max_cores: int = 10, depth: int = 15):
 		self.exe_path = exe_path
 		self.sem = asyncio.Semaphore(max_cores)
 		self.counter = 0
 		self.seconds_per_move = None
+		self.depth = depth
 
 	def _yield_game(self, pgn: str):
 		pgn_text = StringIO(pgn)
@@ -30,16 +31,14 @@ class Stockfish:
 	
 	async def _evaluate_move(self, node: chess.pgn.GameNode):
 		await self.sem.acquire()
-# 		start = time.perf_counter()
+
 		transport, engine = await chess.engine.popen_uci(self.exe_path)
 		try:
-			info = await engine.analyse(node.board(), chess.engine.Limit(depth=15))
+			info = await engine.analyse(node.board(), chess.engine.Limit(depth=self.depth))
 			self.counter += 1
 			node.set_eval(info["score"])
 		finally:
 			await engine.quit()
-# 			elapsed = time.perf_counter() - start
-# 			print(f"Elapsed Time: {elapsed}")
 			self.sem.release()
 		
 	async def _annotate_full_game(self, game: chess.pgn.Game, game_index: int):
@@ -100,10 +99,10 @@ class Stockfish:
 		
 		annotated_pgn = buffer.getvalue()
 		elapsed = time.perf_counter() - start
-# 		print(f"Moves evaluated: {self.counter}")
-# 		print(f"Elapsed Time: {elapsed}")
-		self.seconds_per_move = elapsed/self.counter
+
 		buffer.close()
+		
+		self.seconds_per_move = elapsed/self.counter
 		return annotated_pgn
 		
 # 	def estimate_pgn_process_time(self, )
