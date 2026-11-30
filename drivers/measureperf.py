@@ -1,4 +1,4 @@
-from chessasync.stockfish_async import Stockfish
+from chessasync.stockfish_async import FishBowl
 import asyncio
 import csv
 import sys
@@ -48,7 +48,7 @@ def main():
 		row = {}
 		row["Depth"] = depth
 		for cores in range(MIN_CORES, MAX_CORES+1):		
-			s = Stockfish(exe, max_cores = cores, depth = depth)
+			s = FishBowl(exe, max_cores = cores, depth = depth)
 			asyncio.run(s.analyze_full_pgn(input_pgn))
 			row[f"{cores} Cores"] = s.seconds_per_move
 			

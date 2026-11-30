@@ -1,4 +1,4 @@
-from chessasync.stockfish_async import Stockfish
+from chessasync.stockfish_async import FishBowl
 import asyncio
 import time
 import sys
@@ -19,7 +19,7 @@ def main():
 		
 		input_pgn = input_file.read()
 			
-		s = Stockfish(exe)
+		s = FishBowl(exe)
 		output_pgn = asyncio.run(s.analyze_full_pgn(input_pgn))
 
 		print(output_pgn)

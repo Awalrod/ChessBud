@@ -9,7 +9,7 @@ MISTAKE = 100
 BLUNDER = 300
 ASS_THRESH = 300
 
-class Stockfish:
+class FishBowl:
 
 	def __init__(self, exe_path: str, max_cores: int = 10, depth: int = 15):
 		self.exe_path = exe_path
@@ -87,7 +87,7 @@ class Stockfish:
 			games.append(game)
 
 		consumers = [
-			asyncio.create_task(self._move_consumer(f"Stockfish-{i}"))
+			asyncio.create_task(self._move_consumer(f"FishBowl-{i}"))
 			for i in range(self.max_cores)
 		]
 

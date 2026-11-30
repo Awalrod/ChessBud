@@ -1,6 +1,6 @@
 import asyncio
 from chessasync.lichess_async import LiChess 
-from chessasync.stockfish_async import Stockfish
+from chessasync.stockfish_async import FishBowl
 import sys
 import httpx
 from datetime import date
@@ -36,7 +36,7 @@ def main():
 
 	annotated_games = {}
 	for k in games:
-		s = Stockfish(exe, depth = 18)
+		s = FishBowl(exe, depth = 18)
 		output_pgn = asyncio.run(s.analyze_full_pgn(games[k]))
 		annotated_games[k] = output_pgn
 		
