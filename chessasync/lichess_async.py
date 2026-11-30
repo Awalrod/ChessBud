@@ -13,21 +13,74 @@ class LiChess:
 		self.user = user
 		self.sem = asyncio.Semaphore(1) #master semaphore, lichess only allows one request at a time
 		
-	async def gatherBigFour(self) -> dict:
-		games = {}
-		async with asyncio.TaskGroup() as tg:
-			games["BlitzWhite"] = tg.create_task(self._grabLastWeeks("blitz","white"))
-			games["BlitzBlack"] = tg.create_task(self._grabLastWeeks("blitz","black"))
-			games["BulletWhite"] = tg.create_task(self._grabLastWeeks("bullet","white"))
-			games["BulletBlack"] = tg.create_task(self._grabLastWeeks("bullet","black"))
+# 	def _empty_result(self):
+# 		results = {
+# 			"blitz": {
+# 				"white": None,
+# 				"black": None,
+# 			},
+# 			"bullet": {
+# 				"white": None,
+# 				"black": None,
+# 			},
+# 			
+# 		}
+# 		return results
 		
-		games["BlitzWhite"] = games["BlitzWhite"].result()
-		games["BlitzBlack"] = games["BlitzBlack"].result()
-		games["BulletWhite"] = games["BulletWhite"].result()
-		games["BulletBlack"] = games["BulletBlack"].result()
+	async def gatherBigTwoByColor(self) -> dict:
+		results = {
+			"white": None,
+			"black": None,
+		}
+		async with asyncio.TaskGroup() as tg:
+			results["white"] = tg.create_task(self._grabLastWeeks(color = "white"))
+			results["black"] = tg.create_task(self._grabLastWeeks(color = "black"))
+		
+		games = {}
+		games["white"] = results["white"].result()
+		games["black"] = results["black"].result()
+		return games
+			
+	async def gatherBigTwoByType(self) -> dict:
+		results = {
+			"blitz": None,
+			"bullet": None,
+		}
+		async with asyncio.TaskGroup() as tg:
+			results["blitz"] = tg.create_task(self._grabLastWeeks(gameType = "blitz"))
+			results["bullet"] = tg.create_task(self._grabLastWeeks(gameType = "bullet"))
+		
+		games = {}
+		games["blitz"] = results["blitz"].result()
+		games["bullet"] = results["bullet"].result()
+		return games
+	
+	async def gatherBigFour(self) -> dict:
+		results = {
+			"blitz": {
+				"white": None,
+				"black": None,
+			},
+			"bullet": {
+				"white": None,
+				"black": None,
+			},
+			
+		}
+		async with asyncio.TaskGroup() as tg:
+			results["blitz"]["white"] = tg.create_task(self._grabLastWeeks("blitz","white"))
+			results["blitz"]["black"] = tg.create_task(self._grabLastWeeks("blitz","black"))
+			results["bullet"]["white"] = tg.create_task(self._grabLastWeeks("bullet","white"))
+			results["bullet"]["black"]= tg.create_task(self._grabLastWeeks("bullet","black"))
+		
+		games = {}
+		games["blitz"]["white"] = results["blitz"]["white"].result()
+		games["blitz"]["black"] = results["blitz"]["black"].result()
+		games["bullet"]["white"] = results["bullet"]["white"].result()
+		games["bullet"]["black"] = results["bullet"]["black"].result()
 		return games
 		
-	async def _grabLastWeeks(self, gameType: str, color: str,sem: asyncio.Semaphore = None):
+	async def _grabLastWeeks(self, gameType: str = None, color: str = None, sem: asyncio.Semaphore = None):
 		if sem is not None:
 			await sem.acquire()
 		else:
@@ -35,10 +88,12 @@ class LiChess:
 		request = f"https://lichess.org/api/games/user/{self.user}"
 		
 		params = {
-			"perfType": gameType,
-			"color": color,
 			"since": last_week()*1000, #Lichess api uses milliseconds
 		}
+		if gameType is not None:
+			params["perfType"] = gameType
+		if color is not None:
+			params["color"] = color
 		
 		headers = {
 			"Accept": "application/x-chess-pgn",

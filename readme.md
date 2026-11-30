@@ -27,8 +27,8 @@ stdout will be the same pgn with eval annotations
 
 
 ### measureperf
-`python3 -m drivers.measureperf <stockfish.exe> <input.pgn>`
+`python3 -m drivers.measureperf <stockfish.exe> <input.pgn>`  
 ex: `python3 -m drivers.measureperf $STOCKFISH sample_inputs/wch26.pgn`  
-This driver runs the annotation for a range of Depths and Core counts
+This driver generates annotation for the input file in a range of Depths and Core counts
 stdout with be SPM (seconds per move) needed to process the input data at each depth and core count  
 This data will also be captured in `perf_output.csv` 
